@@ -1,4 +1,7 @@
 # Bireme Configuration File Reference
+# This file works as both the original configuration for bireme,
+# and as a reference of the current configurable parts of this
+# program
 
 # Target naming convention
 # Allowed values: "kebab", "snake", "camel" and "pascal"
