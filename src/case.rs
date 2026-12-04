@@ -51,19 +51,23 @@ fn check_for_random_case(target: &str) -> Case {
 }
 
 fn check_for_kebab_case(target: &str) -> bool {
-    let kebab_regex = Regex::new(r"^[_.]?([a-z0-9]+-)*[a-z0-9]+(\.[a-z0-9\-]+)*$").unwrap();
+    let kebab_regex =
+        Regex::new(r"^[_.]?([a-z0-9]+-)*[a-z0-9]+(\.[a-z0-9\-]+)*$").expect("Invalid regex!");
     kebab_regex.is_match(target)
 }
 fn check_for_snake_case(target: &str) -> bool {
-    let kebab_regex = Regex::new(r"^[_.]?([a-z0-9]+_)*[a-z0-9]+(\.[a-z0-9\_]+)*$").unwrap();
+    let kebab_regex =
+        Regex::new(r"^[_.]?([a-z0-9]+_)*[a-z0-9]+(\.[a-z0-9\_]+)*$").expect("Invalid regex!");
     kebab_regex.is_match(target)
 }
 fn check_for_camel_case(target: &str) -> bool {
-    let kebab_regex = Regex::new(r"^[_.]?[a-z][a-z0-9]*([A-Z][a-z0-9]*)*(\.[a-z0-9]+)*$").unwrap();
+    let kebab_regex = Regex::new(r"^[_.]?[a-z][a-z0-9]*([A-Z][a-z0-9]*)*(\.[a-z0-9]+)*$")
+        .expect("Invalid regex!");
     kebab_regex.is_match(target)
 }
 fn check_for_pascal_case(target: &str) -> bool {
-    let kebab_regex = Regex::new(r"^[_.]?([A-Z][a-z0-9]*)+(\.[a-z0-9]+)*$").unwrap();
+    let kebab_regex =
+        Regex::new(r"^[_.]?([A-Z][a-z0-9]*)+(\.[a-z0-9]+)*$").expect("Invalid regex!");
     kebab_regex.is_match(target)
 }
 
@@ -203,10 +207,10 @@ pub fn to_kebab(target: &str, current_case: &Case) -> Option<String> {
     }
 }
 fn none_to_kebab(target: &str) -> String {
-    let invalid = Regex::new(r"[^a-zA-Z0-9\.]").unwrap();
-    let double_allowed = Regex::new(r"\-{2,}|\_{2,}|\.{2,}").unwrap();
+    let invalid = Regex::new(r"[^a-zA-Z0-9\.]").expect("Invalid regex!");
+    let double_allowed = Regex::new(r"\-{2,}|\_{2,}|\.{2,}").expect("Invalid regex!");
     // let double_period = Regex::new(r"\.{2,}").unwrap();
-    let spaces = Regex::new(r"\s").unwrap();
+    let spaces = Regex::new(r"\s").expect("Invalid regex!");
 
     let mut target = diacritics::remove_diacritics(target);
     target = invalid.replace_all(&target, " ").to_string();
@@ -214,7 +218,7 @@ fn none_to_kebab(target: &str) -> String {
     target = target.trim().to_string();
     target = spaces.replace_all(&target, "-").to_string();
 
-    let double_allowed = Regex::new(r"\-{2,}").unwrap();
+    let double_allowed = Regex::new(r"\-{2,}").expect("Invalid regex!");
     let parts: Vec<_> = target.split(".").collect();
     let mut processed = vec![];
     for part in parts {
@@ -243,7 +247,7 @@ fn snake_to_kebab(target: &str) -> String {
     result
 }
 fn camel_to_kebab(target: &str) -> String {
-    let splitter = Regex::new(r"[A-Z]?[a-z0-9]+|[A-Z]+").unwrap();
+    let splitter = Regex::new(r"[A-Z]?[a-z0-9]+|[A-Z]+").expect("Invalid regex!");
 
     let mut processed = vec![];
     let parts: Vec<_> = target.split(".").collect();
@@ -259,7 +263,7 @@ fn camel_to_kebab(target: &str) -> String {
     result
 }
 fn pascal_to_kebab(target: &str) -> String {
-    let splitter = Regex::new("[a-zA-Z][a-z0-9]*|[A-Z]+").unwrap();
+    let splitter = Regex::new("[a-zA-Z][a-z0-9]*|[A-Z]+").expect("Invalid regex!");
 
     let mut processed = vec![];
     let parts: Vec<_> = target.split(".").collect();

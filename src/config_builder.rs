@@ -43,18 +43,19 @@ impl Configs {
     }
 
     pub fn search_configs(target: &Path) -> Configs {
-        let name = String::from("bireme.toml");
-        let target = path::absolute(target).unwrap();
-        let mut target = target.as_path();
+        let name = "bireme.toml";
+        let target = path::absolute(target).expect("Failed to get target path.");
+        let target = target.as_path();
 
         let mut full_path = Path::join(target, &name);
-        let mut exist = fs::exists(&full_path).unwrap();
+        let mut exist =
+            fs::exists(&full_path).expect("Cant verify the existence of the given path.");
 
         while !exist {
-            if !target.parent().is_none() {
-                target = target.parent().unwrap();
-                full_path = Path::join(target, &name);
-                exist = fs::exists(&full_path).unwrap();
+            if let Some(parent) = target.parent() {
+                full_path = Path::join(parent, &name);
+                exist =
+                    fs::exists(&full_path).expect("Cant verify the existence of the given path.");
             } else {
                 break;
             }
@@ -63,8 +64,9 @@ impl Configs {
 
         if exist {
             println!("Using custom configs!");
-            let content = fs::read_to_string(full_path).unwrap();
-            let new_configs: OptionalConfigs = toml::from_str(&content).unwrap();
+            let content = fs::read_to_string(full_path).expect("Failed to read document");
+            let new_configs: OptionalConfigs =
+                toml::from_str(&content).expect("failed to parse bireme.toml");
 
             if let Some(x) = new_configs.case {
                 match x.as_str() {

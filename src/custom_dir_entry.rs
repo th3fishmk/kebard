@@ -23,7 +23,10 @@ pub struct CustomDirEntry<'a> {
 
 impl<'a> CustomDirEntry<'a> {
     pub fn new(entry: &'a DirEntry, configs: &Configs) -> CustomDirEntry<'a> {
-        let name = entry.file_name().into_string().unwrap();
+        let name = entry
+            .file_name()
+            .into_string()
+            .expect("Failed to convert filename to string");
         let current_case = check_case(&name, configs.case.clone());
         let dotfile = name.starts_with(".");
         let check_dotfile = if dotfile {
@@ -50,7 +53,10 @@ impl<'a> CustomDirEntry<'a> {
             new_name: name_updated,
             current_case: current_case,
             target_case: configs.case.clone(),
-            is_dir: entry.file_type().unwrap().is_dir(),
+            is_dir: entry
+                .file_type()
+                .expect("Failed to determine filetype.")
+                .is_dir(),
             is_dotfile: dotfile,
             marked_to_rename: all_true,
         }
@@ -61,12 +67,16 @@ impl<'a> CustomDirEntry<'a> {
             match &self.new_name {
                 None => (),
                 Some(new_name) => {
-                    let old_full_name = self.item_data.path().into_string().unwrap();
+                    let old_full_name = self
+                        .item_data
+                        .path()
+                        .into_string()
+                        .expect("Failed to convert path to string.");
                     let old_name = &self.name;
                     let mut new_full_name = old_full_name.trim_end_matches(old_name).to_string();
                     new_full_name = Path::join(Path::new(&new_full_name), &new_name)
                         .into_string()
-                        .unwrap();
+                        .expect("Failed to convert path to string.");
 
                     print!("Renaming {} => {}\r", old_name, &new_name);
                     let file_exist = fs::exists(&new_full_name);

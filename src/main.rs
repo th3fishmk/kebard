@@ -49,7 +49,7 @@ fn parse_dir(target_dir: &Path, configs: &Configs) {
 
     println!(
         "\nWorking on the following dir: {}",
-        target_dir.to_str().unwrap()
+        target_dir.to_str().expect("Error reading the target dir")
     );
 
     if !reads.is_empty() {
@@ -105,9 +105,14 @@ fn read_directory(path: &Path) -> Vec<DirEntry> {
     if path.parent().is_none() {
         panic!("Working on the root dir is not allowed!");
     }
-    let message = format!("Failed to read the directory: {}", path.to_str().unwrap());
+    let message = format!(
+        "Failed to read the directory: {}",
+        path.to_str().expect("Failed to get parent path.")
+    );
     let read = fs::read_dir(path).expect(&message);
-    read.into_iter().map(|f| f.unwrap()).collect()
+    read.into_iter()
+        .map(|f| f.expect("Failed to get parent path."))
+        .collect()
 }
 
 fn ask_confirmation(count: usize) -> bool {
