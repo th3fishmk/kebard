@@ -288,9 +288,9 @@ mod tests {
         ];
         let converted = name.map(|(f, g)| to_kebab(f, &g));
 
-        for conv in converted {
-            let conv = conv.unwrap();
-            assert!(check_for_kebab_case(&conv));
+        for conversion in converted {
+            let convert = conversion.unwrap();
+            assert!(check_for_kebab_case(&convert));
         }
     }
 
@@ -485,7 +485,7 @@ mod tests {
         ];
         names
     }
-    fn pascal_names_as_kebad() -> Vec<&'static str> {
+    fn pascal_names_as_kebab() -> Vec<&'static str> {
         let names = vec![
             "main.js",
             ".main.js",
@@ -626,7 +626,7 @@ mod tests {
     }
     #[test]
     fn keb_to_pascals() {
-        let kebs = pascal_names_as_kebad();
+        let kebs = pascal_names_as_kebab();
         let mut pascals = vec![];
         for keb in kebs {
             let new_keb = kebab_to_others(keb, &Case::Pascal).unwrap();
@@ -690,7 +690,7 @@ mod tests {
         for new_pascal in &kebab_names {
             assert!(check_for_kebab_case(new_pascal));
         }
-        let target = pascal_names_as_kebad();
+        let target = pascal_names_as_kebab();
         assert_eq!(kebab_names, target);
     }
     #[test]
