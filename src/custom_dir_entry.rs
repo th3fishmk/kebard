@@ -38,10 +38,9 @@ impl<'a> CustomDirEntry<'a> {
         let all_true = case_change_req && check_dotfile;
 
         let kebab_name = to_kebab(&name, &current_case);
-        let name_updated: Option<String>;
-        match kebab_name {
-            Some(x) => name_updated = kebab_to_others(&x, &configs.case),
-            None => name_updated = None,
+        let name_updated: Option<String> = match kebab_name {
+            Some(x) => kebab_to_others(&x, &configs.case),
+            None => None,
         };
         // println!(
         //     "\t{name}: all true: {all_true}, case_change: {case_change_req}, dotfile: {check_dotfile}"
@@ -51,7 +50,7 @@ impl<'a> CustomDirEntry<'a> {
             item_data: entry,
             name: name.clone(),
             new_name: name_updated,
-            current_case: current_case,
+            current_case,
             target_case: configs.case.clone(),
             is_dir: entry
                 .file_type()
@@ -74,11 +73,11 @@ impl<'a> CustomDirEntry<'a> {
                         .expect("Failed to convert path to string.");
                     let old_name = &self.name;
                     let mut new_full_name = old_full_name.trim_end_matches(old_name).to_string();
-                    new_full_name = Path::join(Path::new(&new_full_name), &new_name)
+                    new_full_name = Path::join(Path::new(&new_full_name), new_name)
                         .into_string()
                         .expect("Failed to convert path to string.");
 
-                    print!("Renaming {} => {}\r", old_name, &new_name);
+                    print!("Renaming {} => {}\r", old_name, new_name);
                     let file_exist = fs::exists(&new_full_name);
                     match file_exist {
                         Err(x) => {

@@ -47,13 +47,13 @@ impl Configs {
         let target = path::absolute(target).expect("Failed to get target path.");
         let target = target.as_path();
 
-        let mut full_path = Path::join(target, &name);
+        let mut full_path = Path::join(target, name);
         let mut exist =
             fs::exists(&full_path).expect("Cant verify the existence of the given path.");
 
         while !exist {
             if let Some(parent) = target.parent() {
-                full_path = Path::join(parent, &name);
+                full_path = Path::join(parent, name);
                 exist =
                     fs::exists(&full_path).expect("Cant verify the existence of the given path.");
             } else {

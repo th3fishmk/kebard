@@ -1,5 +1,4 @@
 use crate::Case;
-use diacritics;
 use regex::Regex;
 
 pub fn check_case(target: &str, _preferred: Case) -> Case {
@@ -113,28 +112,27 @@ fn kebab_to_snake(target: &str) -> String {
         pice = pice.replace("-", "_");
         processed.push(pice);
     }
-    let result = processed.join(".");
-    result
+    processed.join(".")
 }
 fn kebab_to_camel(target: &str) -> String {
     let mut processed = vec![];
     let parts: Vec<_> = target.split(".").collect();
     let part_count = parts.len();
-    let mut part_index = 0;
-    for part in parts {
+    // let mut part_index = 0;
+    for (part_index, part) in parts.iter().enumerate() {
         let chunk: Vec<_> = part.split("-").collect();
         let mut semi_final = vec![];
-        let mut index = 0;
-        for split in chunk {
+        // let mut index = 0;
+        for (index, split) in chunk.into_iter().enumerate() {
             if index > 0 && part_count != part_index {
                 semi_final.push(capitalize_first_letter(split));
             } else {
                 semi_final.push(split.to_string());
             }
-            index = index + 1;
+            // index += 1
         }
         processed.push(semi_final.join(""));
-        part_index = part_index + 1;
+        // part_index += 1;
     }
     let result = processed.join(".");
     // println!("{result}");
@@ -143,8 +141,8 @@ fn kebab_to_camel(target: &str) -> String {
 fn kebab_to_pascal(target: &str) -> String {
     let mut processed = vec![];
     let parts: Vec<_> = target.split(".").collect();
-    let mut part_index = 0;
-    for part in parts {
+    // let mut part_index = 0;
+    for (part_index, part) in parts.into_iter().enumerate() {
         let chunk: Vec<_> = part.split("-").collect();
         let mut semi_final = vec![];
         for i in chunk {
@@ -155,11 +153,9 @@ fn kebab_to_pascal(target: &str) -> String {
             }
         }
         processed.push(semi_final.join(""));
-        part_index = part_index + 1;
+        // part_index += 1;
     }
-    let result = processed.join(".");
-    // println!("{result}");
-    result
+    processed.join(".")
 }
 fn capitalize_first_letter(word: &str) -> String {
     let mut chars = word.chars();
@@ -242,9 +238,8 @@ fn snake_to_kebab(target: &str) -> String {
         pice = pice.replace("_", "-");
         processed.push(pice);
     }
-    let result = processed.join(".");
+    processed.join(".")
     // result = result.trim_end_matches(".").to_string();
-    result
 }
 fn camel_to_kebab(target: &str) -> String {
     let splitter = Regex::new(r"[A-Z]?[a-z0-9]+|[A-Z]+").expect("Invalid regex!");
@@ -259,8 +254,7 @@ fn camel_to_kebab(target: &str) -> String {
             .collect();
         processed.push(camels.join("-"));
     }
-    let result = processed.join(".");
-    result
+    processed.join(".")
 }
 fn pascal_to_kebab(target: &str) -> String {
     let splitter = Regex::new("[a-zA-Z][a-z0-9]*|[A-Z]+").expect("Invalid regex!");
@@ -276,8 +270,7 @@ fn pascal_to_kebab(target: &str) -> String {
             .collect();
         processed.push(camels.join("-"));
     }
-    let result = processed.join(".");
-    result
+    processed.join(".")
 }
 
 #[cfg(test)]
