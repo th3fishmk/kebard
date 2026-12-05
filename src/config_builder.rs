@@ -43,7 +43,7 @@ impl Configs {
     }
 
     pub fn search_configs(target: &Path) -> Configs {
-        let name = "bireme.toml";
+        let name = "kebard.toml";
         let target = path::absolute(target).expect("Failed to get target path.");
         let target = target.as_path();
 
@@ -66,7 +66,7 @@ impl Configs {
             println!("Using custom configs!");
             let content = fs::read_to_string(full_path).expect("Failed to read document");
             let new_configs: OptionalConfigs =
-                toml::from_str(&content).expect("failed to parse bireme.toml");
+                toml::from_str(&content).expect("failed to parse kebard.toml");
 
             if let Some(x) = new_configs.case {
                 match x.as_str() {

@@ -1,12 +1,12 @@
 [package]
-name = "bireme"
+name = "kebard"
 version = "0.1.0"
 edition = "2024"
-include = ["src/bireme.toml"]
+include = ["src/kebard.toml"]
 
 [dependencies]
 colored = "3.1.1"
 diacritics = "0.2.2"
 regex = "1.13.1"
-serde = {version = "1.0.229", features = ["derive"]}
+serde = { version = "1.0.229", features = ["derive"] }
 toml = "1.1.5"

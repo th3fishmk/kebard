@@ -1,13 +1,13 @@
-# Bireme
+# kebard
 
 This tool enforces a naming convention on a given directory
 
 ```bash
-$ bireme <target_dir>
+$ kebard <target_dir>
 # Examples:
-$ bireme # Run in the current directory
-$ bireme ~/Documents/ # Run in the Documents directory
-$ bireme src/ # Run in the src
+$ kebard # Run in the current directory
+$ kebard ~/Documents/ # Run in the Documents directory
+$ kebard src/ # Run in the src
 ```
 
 ## Features
@@ -62,4 +62,4 @@ $ tree
 
 <!--## Configuration
 
-This tool is customizable, check the [configuration file](./bireme.toml) to see all the configurations avaible, their defaults, and their options. To change these settings, you must create a copy of this file by running `bireme init` (or manually create a file named `bireme.toml`) and do your customizations.-->
+This tool is customizable, check the [configuration file](./kebard.toml) to see all the configurations avaible, their defaults, and their options. To change these settings, you must create a copy of this file by running `kebard init` (or manually create a file named `kebard.toml`) and do your customizations.-->

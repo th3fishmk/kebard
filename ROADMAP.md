@@ -24,7 +24,7 @@ Find and document as many edge cases as possible
 ## Step three
 
 Add configurations  
-Recursively search for a `bireme.toml` file (upwards)
+Recursively search for a `kebard.toml` file (upwards)
 Enable recursive mode  
 Ignore dotfiles  
 Scan .gitignore file
