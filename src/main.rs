@@ -13,16 +13,17 @@ mod custom_dir_entry;
 
 fn main() {
     let arguments: Vec<_> = args().collect();
+    // println!("Arguments collected");
 
     let mut target_dir = Path::new(".");
 
     if arguments.len() > 1 {
         target_dir = Path::new(&arguments[1]);
     }
-    let configs = Configs::search_configs(target_dir);
+    // println!("Working on {:?}", target_dir);
 
+    let configs = Configs::search_configs(target_dir).expect("Failed to parse configs");
     println!("{:?}", configs);
-    println!();
 
     parse_dir(target_dir, &configs);
 }
@@ -139,6 +140,8 @@ pub enum Case {
 mod tests {
     use super::*;
     use std::{fs::File, path::PathBuf};
+    use tempfile::TempDir;
+
     fn getter_dirnames() -> Vec<&'static str> {
         let dummy_dirs = vec![
             "kebab-dir",
