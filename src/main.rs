@@ -140,7 +140,6 @@ pub enum Case {
 mod tests {
     use super::*;
     use std::{fs::File, path::PathBuf};
-    use tempfile::TempDir;
 
     fn getter_dirnames() -> Vec<&'static str> {
         let dummy_dirs = vec![

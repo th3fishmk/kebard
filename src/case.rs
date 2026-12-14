@@ -1,40 +1,44 @@
-use crate::Case;
 use regex::Regex;
+use std::sync::OnceLock;
 
-pub fn check_case(target: &str, _preferred: Case) -> Case {
-    match _preferred {
-        Case::Kebab => {
-            if check_for_kebab_case(target) {
-                Case::Kebab
-            } else {
-                check_for_random_case(target)
-            }
-        }
-        Case::Snake => {
-            if check_for_snake_case(target) {
-                Case::Snake
-            } else {
-                check_for_random_case(target)
-            }
-        }
-        Case::Camel => {
-            if check_for_camel_case(target) {
-                Case::Camel
-            } else {
-                check_for_random_case(target)
-            }
-        }
-        Case::Pascal => {
-            if check_for_camel_case(target) {
-                Case::Pascal
-            } else {
-                check_for_random_case(target)
-            }
-        }
-        _ => check_for_random_case(target),
-        // Case::None => Case::None,
+use crate::Case;
+use std::sync::LazyLock;
+
+static KEBAB_REGEX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[_.]?([a-z0-9]+-)*[a-z0-9]+(\.[a-z0-9\-]+)*$").expect("Invalid kebab regex")
+});
+
+static SNAKE_REGEX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[_.]?([a-z0-9]+_)*[a-z0-9]+(\.[a-z0-9_]+)*$").expect("Invalid snake regex")
+});
+
+static CAMEL_REGEX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[_.]?[a-z][a-z0-9]*([A-Z][a-z0-9]*)*(\.[a-z0-9]+)*$")
+        .expect("Invalid camel regex")
+});
+
+static PASCAL_REGEX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[_.]?([A-Z][a-z0-9]*)+(\.[a-z0-9]+)*$").expect("Invalid pascal regex")
+});
+
+fn matches_preferred(target: &str, case: &Case) -> bool {
+    match case {
+        Case::Kebab => check_for_kebab_case(target),
+        Case::Snake => check_for_snake_case(target),
+        Case::Camel => check_for_camel_case(target),
+        Case::Pascal => check_for_pascal_case(target),
+        Case::None => false,
     }
 }
+
+pub fn check_case(target: &str, preferred: Case) -> Case {
+    if matches_preferred(target, &preferred) {
+        preferred
+    } else {
+        check_for_random_case(target)
+    }
+}
+
 fn check_for_random_case(target: &str) -> Case {
     if check_for_kebab_case(target) {
         Case::Kebab
@@ -50,231 +54,209 @@ fn check_for_random_case(target: &str) -> Case {
 }
 
 fn check_for_kebab_case(target: &str) -> bool {
-    let kebab_regex =
-        Regex::new(r"^[_.]?([a-z0-9]+-)*[a-z0-9]+(\.[a-z0-9\-]+)*$").expect("Invalid regex!");
-    kebab_regex.is_match(target)
+    KEBAB_REGEX.is_match(target)
 }
+
 fn check_for_snake_case(target: &str) -> bool {
-    let kebab_regex =
-        Regex::new(r"^[_.]?([a-z0-9]+_)*[a-z0-9]+(\.[a-z0-9\_]+)*$").expect("Invalid regex!");
-    kebab_regex.is_match(target)
+    SNAKE_REGEX.is_match(target)
 }
+
 fn check_for_camel_case(target: &str) -> bool {
-    let kebab_regex = Regex::new(r"^[_.]?[a-z][a-z0-9]*([A-Z][a-z0-9]*)*(\.[a-z0-9]+)*$")
-        .expect("Invalid regex!");
-    kebab_regex.is_match(target)
+    CAMEL_REGEX.is_match(target)
 }
+
 fn check_for_pascal_case(target: &str) -> bool {
-    let kebab_regex =
-        Regex::new(r"^[_.]?([A-Z][a-z0-9]*)+(\.[a-z0-9]+)*$").expect("Invalid regex!");
-    kebab_regex.is_match(target)
+    PASCAL_REGEX.is_match(target)
+}
+
+fn split_leading_prefix(target: &str) -> (Option<char>, &str) {
+    if target.starts_with('.') {
+        (Some('.'), target.trim_start_matches('.'))
+    } else if target.starts_with('_') {
+        (Some('_'), target.trim_start_matches('_'))
+    } else {
+        (None, target)
+    }
+}
+
+fn restore_leading_prefix(prefix: Option<char>, mut name: String) -> String {
+    if let Some(ch) = prefix {
+        name.insert(0, ch);
+    }
+    name
 }
 
 pub fn kebab_to_others(target: &str, target_case: &Case) -> Option<String> {
-    let mut target = target.to_string();
-    let leading_period = target.starts_with(".");
-    let leading_underscore = target.starts_with("_");
+    let (prefix, body) = split_leading_prefix(target);
 
-    if leading_period {
-        target = target.trim_start_matches(".").to_string();
-    }
-    if leading_underscore {
-        target = target.trim_start_matches("_").to_string();
+    let converted = match target_case {
+        Case::Kebab => body.to_string(),
+        Case::Snake => kebab_to_snake(body),
+        Case::Camel => kebab_to_camel(body),
+        Case::Pascal => kebab_to_pascal(body),
+        Case::None => return None,
+    };
+
+    if converted.is_empty() || check_case(&converted, target_case.clone()) != *target_case {
+        return None;
     }
 
-    let mut brand_new_name: String;
-    match target_case {
-        Case::Kebab => brand_new_name = target.to_string(),
-        Case::Snake => brand_new_name = kebab_to_snake(&target),
-        Case::Camel => brand_new_name = kebab_to_camel(&target),
-        Case::Pascal => brand_new_name = kebab_to_pascal(&target),
-        Case::None => brand_new_name = String::new(),
-    }
-    if brand_new_name.is_empty() {
-        None
-    } else if check_case(&brand_new_name, target_case.clone()) == *target_case {
-        if leading_period {
-            brand_new_name.insert(0, '.');
-        } else if leading_underscore {
-            brand_new_name.insert(0, '_');
-        }
-        Some(brand_new_name)
-    } else {
-        None
-    }
+    Some(restore_leading_prefix(prefix, converted))
 }
 
 fn kebab_to_snake(target: &str) -> String {
-    let mut processed = vec![];
-    let parts: Vec<_> = target.split(".").collect();
-    for part in parts {
-        let mut pice = part.trim().to_string();
-        pice = pice.replace("-", "_");
-        processed.push(pice);
-    }
-    processed.join(".")
+    target
+        .split('.')
+        .map(|part| part.trim().replace('-', "_"))
+        .collect::<Vec<_>>()
+        .join(".")
 }
+
 fn kebab_to_camel(target: &str) -> String {
-    let mut processed = vec![];
-    let parts: Vec<_> = target.split(".").collect();
-    let part_count = parts.len();
-    // let mut part_index = 0;
-    for (part_index, part) in parts.iter().enumerate() {
-        let chunk: Vec<_> = part.split("-").collect();
-        let mut semi_final = vec![];
-        // let mut index = 0;
-        for (index, split) in chunk.into_iter().enumerate() {
-            if index > 0 && part_count != part_index {
-                semi_final.push(capitalize_first_letter(split));
-            } else {
-                semi_final.push(split.to_string());
+    target
+        .split('.')
+        .map(|part| {
+            let mut chunks = part.split('-');
+            let mut out = String::new();
+            if let Some(first) = chunks.next() {
+                out.push_str(first);
             }
-            // index += 1
-        }
-        processed.push(semi_final.join(""));
-        // part_index += 1;
-    }
-    let result = processed.join(".");
-    // println!("{result}");
-    result
+            for chunk in chunks {
+                out.push_str(&capitalize_first_letter(chunk));
+            }
+            out
+        })
+        .collect::<Vec<_>>()
+        .join(".")
 }
+
 fn kebab_to_pascal(target: &str) -> String {
-    let mut processed = vec![];
-    let parts: Vec<_> = target.split(".").collect();
-    // let mut part_index = 0;
-    for (part_index, part) in parts.into_iter().enumerate() {
-        let chunk: Vec<_> = part.split("-").collect();
-        let mut semi_final = vec![];
-        for i in chunk {
-            if part_index == 0 {
-                semi_final.push(capitalize_first_letter(i));
-            } else {
-                semi_final.push(i.to_string());
-            }
-        }
-        processed.push(semi_final.join(""));
-        // part_index += 1;
-    }
-    processed.join(".")
+    target
+        .split('.')
+        .enumerate()
+        .map(|(part_index, part)| {
+            part.split('-')
+                .map(|chunk| {
+                    if part_index == 0 {
+                        capitalize_first_letter(chunk)
+                    } else {
+                        chunk.to_string()
+                    }
+                })
+                .collect::<String>()
+        })
+        .collect::<Vec<_>>()
+        .join(".")
 }
+
 fn capitalize_first_letter(word: &str) -> String {
     let mut chars = word.chars();
     match chars.next() {
         None => String::new(),
-        Some(f) => f.to_uppercase().to_string() + chars.as_str(),
+        Some(first) => {
+            let mut s = first.to_uppercase().to_string();
+            s.push_str(chars.as_str());
+            s
+        }
     }
 }
 
 pub fn to_kebab(target: &str, current_case: &Case) -> Option<String> {
-    let mut target = target.to_string();
-    let leading_period = target.starts_with(".");
-    let leading_underscore = target.starts_with("_");
+    let (prefix, body) = split_leading_prefix(target);
 
-    if leading_period {
-        target = target.trim_start_matches(".").to_string();
-    }
-    if leading_underscore {
-        target = target.trim_start_matches("_").to_string();
-    }
-
-    let mut brand_new_name: String;
-    match current_case {
-        Case::Kebab => brand_new_name = target,
-        Case::None => brand_new_name = none_to_kebab(&target),
-        Case::Snake => brand_new_name = snake_to_kebab(&target),
-        Case::Camel => brand_new_name = camel_to_kebab(&target),
-        Case::Pascal => brand_new_name = pascal_to_kebab(&target),
+    let converted = match current_case {
+        Case::Kebab => body.to_string(),
+        Case::None => none_to_kebab(body),
+        Case::Snake => snake_to_kebab(body),
+        Case::Camel => camel_to_kebab(body),
+        Case::Pascal => pascal_to_kebab(body),
     };
-    // println!("New name: {brand_new_name}");
-    if brand_new_name.is_empty() {
-        // println!("Error: Empty!");
-        None
-    } else if check_case(&brand_new_name, Case::Kebab) == Case::Kebab {
-        if leading_period {
-            brand_new_name.insert(0, '.');
-        } else if leading_underscore {
-            brand_new_name.insert(0, '_');
-        }
-        // println!("Is kebab: {brand_new_name}");
-        Some(brand_new_name)
-    } else {
-        // println!("Error: is not kebab: {brand_new_name}");
-        None
+
+    if converted.is_empty() || check_case(&converted, Case::Kebab) != Case::Kebab {
+        return None;
     }
+
+    Some(restore_leading_prefix(prefix, converted))
 }
+
 fn none_to_kebab(target: &str) -> String {
-    let invalid = Regex::new(r"[^a-zA-Z0-9\.]").expect("Invalid regex!");
-    let double_allowed = Regex::new(r"\-{2,}|\_{2,}|\.{2,}").expect("Invalid regex!");
-    // let double_period = Regex::new(r"\.{2,}").unwrap();
-    let spaces = Regex::new(r"\s").expect("Invalid regex!");
+    static INVALID: OnceLock<Regex> = OnceLock::new();
+    static REPEATED_DELIMS: OnceLock<Regex> = OnceLock::new();
+    static SPACES: OnceLock<Regex> = OnceLock::new();
+    static MULTI_HYPHENS: OnceLock<Regex> = OnceLock::new();
 
-    let mut target = diacritics::remove_diacritics(target);
-    target = invalid.replace_all(&target, " ").to_string();
-    target = double_allowed.replace_all(&target, " ").to_string();
-    target = target.trim().to_string();
-    target = spaces.replace_all(&target, "-").to_string();
+    let invalid = INVALID.get_or_init(|| Regex::new(r"[^a-zA-Z0-9.]").expect("Invalid regex"));
+    let repeated_delims =
+        REPEATED_DELIMS.get_or_init(|| Regex::new(r"-{2,}|_{2,}|\.{2,}").expect("Invalid regex"));
+    let spaces = SPACES.get_or_init(|| Regex::new(r"\s").expect("Invalid regex"));
+    let multi_hyphens = MULTI_HYPHENS.get_or_init(|| Regex::new(r"-{2,}").expect("Invalid regex"));
 
-    let double_allowed = Regex::new(r"\-{2,}").expect("Invalid regex!");
-    let parts: Vec<_> = target.split(".").collect();
-    let mut processed = vec![];
-    for part in parts {
-        let mut pice = part.to_lowercase();
-        pice = pice.trim().to_string();
-        pice = pice.replace(" ", "-");
-        pice = pice.trim_start_matches("-").to_string();
-        pice = pice.trim_end_matches("-").to_string();
-        processed.push(pice);
-    }
-    let mut result = processed.join(".");
-    result = result.trim_end_matches(".").to_string();
-    result = double_allowed.replace_all(&result, "-").to_string();
-    result
+    let cleaned = diacritics::remove_diacritics(target);
+    let cleaned = invalid.replace_all(&cleaned, " ");
+    let cleaned = repeated_delims.replace_all(&cleaned, " ");
+    let cleaned = spaces.replace_all(cleaned.trim(), "-");
+
+    let result: String = cleaned
+        .split('.')
+        .map(|part| {
+            let piece = part.to_lowercase().replace(' ', "-");
+            piece.trim_matches('-').to_string()
+        })
+        .collect::<Vec<_>>()
+        .join(".");
+
+    let result = result.trim_end_matches('.');
+    multi_hyphens.replace_all(result, "-").into_owned()
 }
+
 fn snake_to_kebab(target: &str) -> String {
-    let mut processed = vec![];
-    let parts: Vec<_> = target.split(".").collect();
-    for part in parts {
-        let mut pice = part.trim().to_string();
-        pice = pice.replace("_", "-");
-        processed.push(pice);
-    }
-    processed.join(".")
-    // result = result.trim_end_matches(".").to_string();
+    target
+        .split('.')
+        .map(|part| part.trim().replace('_', "-"))
+        .collect::<Vec<_>>()
+        .join(".")
 }
+
 fn camel_to_kebab(target: &str) -> String {
-    let splitter = Regex::new(r"[A-Z]?[a-z0-9]+|[A-Z]+").expect("Invalid regex!");
+    static SPLITTER: OnceLock<Regex> = OnceLock::new();
+    let splitter =
+        SPLITTER.get_or_init(|| Regex::new(r"[A-Z]?[a-z0-9]+|[A-Z]+").expect("Invalid regex"));
 
-    let mut processed = vec![];
-    let parts: Vec<_> = target.split(".").collect();
-    for part in parts {
-        let pice = part.to_string();
-        let camels: Vec<_> = splitter
-            .find_iter(&pice)
-            .map(|f| f.as_str().to_lowercase())
-            .collect();
-        processed.push(camels.join("-"));
-    }
-    processed.join(".")
+    target
+        .split('.')
+        .map(|part| {
+            splitter
+                .find_iter(part)
+                .map(|m| m.as_str().to_lowercase())
+                .collect::<Vec<_>>()
+                .join("-")
+        })
+        .collect::<Vec<_>>()
+        .join(".")
 }
-fn pascal_to_kebab(target: &str) -> String {
-    let splitter = Regex::new("[a-zA-Z][a-z0-9]*|[A-Z]+").expect("Invalid regex!");
 
-    let mut processed = vec![];
-    let parts: Vec<_> = target.split(".").collect();
-    // let camels = parts.iter().filter(|f| f.)
-    for part in &parts {
-        let pice = part.to_string();
-        let camels: Vec<_> = splitter
-            .find_iter(&pice)
-            .map(|f| f.as_str().to_lowercase())
-            .collect();
-        processed.push(camels.join("-"));
-    }
-    processed.join(".")
+fn pascal_to_kebab(target: &str) -> String {
+    static SPLITTER: OnceLock<Regex> = OnceLock::new();
+    let splitter =
+        SPLITTER.get_or_init(|| Regex::new(r"[a-zA-Z][a-z0-9]*|[A-Z]+").expect("Invalid regex"));
+
+    target
+        .split('.')
+        .map(|part| {
+            splitter
+                .find_iter(part)
+                .map(|m| m.as_str().to_lowercase())
+                .collect::<Vec<_>>()
+                .join("-")
+        })
+        .collect::<Vec<_>>()
+        .join(".")
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::Case;
+
     use super::*;
 
     #[test]
@@ -629,28 +611,27 @@ mod tests {
         let kebs = pascal_names_as_kebab();
         let mut pascals = vec![];
         for keb in kebs {
-            let new_keb = kebab_to_others(keb, &Case::Pascal).unwrap();
-            pascals.push(new_keb);
+            let new_pascal = kebab_to_others(keb, &Case::Pascal).expect(&format!("Error: {keb}"));
+            pascals.push(new_pascal);
         }
         assert_eq!(pascals, pascal_names())
     }
-
     #[test]
     fn test_none_to_kebab() {
         let nones = no_convention_names();
         let mut kebabs_from_none = vec![];
-        for snake in &nones {
-            println!("{}", snake);
-            let kebab = to_kebab(snake, &Case::None).unwrap();
+        for none in &nones {
+            let kebab =
+                to_kebab(none, &Case::None).expect(&format!("This is not a kebab: {}", none));
             kebabs_from_none.push(kebab);
         }
-        for snake in &kebabs_from_none {
-            println!("{snake}");
-            assert!(check_for_kebab_case(snake));
+        for kebab in &kebabs_from_none {
+            assert!(check_for_kebab_case(kebab));
         }
         let target = convention_names();
         assert_eq!(kebabs_from_none, target);
     }
+
     #[test]
     fn test_snake_to_kebab() {
         let nest = snake_names();
