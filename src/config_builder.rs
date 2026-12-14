@@ -4,6 +4,7 @@ use std::{
     fs,
     path::{self, Path, PathBuf},
 };
+mod test;
 
 #[derive(Debug, Deserialize)]
 pub struct Configs {
@@ -42,55 +43,6 @@ impl Configs {
         }
     }
 
-    // pub fn search_configs(target: &Path) -> Configs {
-    //     println!("Looking configs");
-    //     let name = "kebard.toml";
-    //     let target = path::absolute(target).expect("Failed to get target path.");
-    //     let mut target = target.as_path();
-
-    //     let mut full_path = Path::join(target, name);
-    //     let mut exist =
-    //         fs::exists(&full_path).expect("Cant verify the existence of the given path.");
-    //     // println!("Looking for {:?}", full_path);
-
-    //     while !exist {
-    //         // print!("{:?} did not exist, looking on:", full_path);
-    //         if let Some(parent) = target.parent() {
-    //             target = parent;
-    //             println!("{parent:?}");
-    //             full_path = Path::join(parent, name);
-    //             exist =
-    //                 fs::exists(&full_path).expect("Cant verify the existence of the given path.")
-    //         } else {
-    //             println!("We have reached the root dir!");
-    //             break;
-    //         }
-    //     }
-    //     let mut defaults = Self::get_defaults();
-    //     if exist {
-    //         println!("Using custom configs!");
-    //         let content = fs::read_to_string(full_path).expect("Failed to read document");
-    //         let new_configs: OptionalConfigs =
-    //             toml::from_str(&content).expect("failed to parse kebard.toml");
-
-    //         if let Some(x) = new_configs.case {
-    //             match x.as_str() {
-    //                 "kebab" => defaults.case = Case::Kebab,
-    //                 "snake" => defaults.case = Case::Snake,
-    //                 "camel" => defaults.case = Case::Camel,
-    //                 "pascal" => defaults.case = Case::Pascal,
-    //                 _ => panic!("Error reading configurations: {x} is not a valid option"),
-    //             }
-    //         }
-    //         if let Some(x) = new_configs.ignore_dotfiles {
-    //             defaults.ignore_dotfiles = x;
-    //         }
-    //         if let Some(x) = new_configs.recursive_mode {
-    //             defaults.recursive_mode = x;
-    //         }
-    //     }
-    //     defaults
-    // }
     fn find_config_file(start: &Path) -> Option<PathBuf> {
         let abs = path::absolute(start).ok()?;
         let mut current: &Path = if abs.is_file() {
@@ -139,124 +91,5 @@ impl Configs {
             .map_err(|e| format!("failed to parse {}: {e}", config_path.display()))?;
 
         Self::apply_optional_configs(defaults, opt)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::fs;
-    use tempfile::TempDir;
-
-    fn write_config(dir: &Path, content: &str) {
-        fs::write(dir.join("kebard.toml"), content).expect("Failed to write test kebard.toml");
-    }
-
-    fn assert_matches_defaults(actual: &Configs, defaults: &Configs) {
-        assert_eq!(actual.case, defaults.case);
-        assert_eq!(actual.ignore_dotfiles, defaults.ignore_dotfiles);
-        assert_eq!(actual.recursive_mode, defaults.recursive_mode);
-    }
-
-    #[test]
-    fn returns_defaults_when_no_config_exists() {
-        let temp = TempDir::new().expect("Failed to create temp dir");
-        let nested = temp.path().join("a/b/c");
-        fs::create_dir_all(&nested).expect("Failed to create nested dirs");
-
-        let configs = Configs::search_configs(&nested).unwrap();
-        let defaults = Configs::get_defaults();
-
-        assert_matches_defaults(&configs, &defaults);
-    }
-
-    #[test]
-    fn finds_config_in_ancestor_directory_and_applies_overrides() {
-        let temp = TempDir::new().expect("Failed to create temp dir");
-        let nested = temp.path().join("src/commands");
-        fs::create_dir_all(&nested).expect("Failed to create nested dirs");
-
-        write_config(
-            temp.path(),
-            r#"
-            case = "snake"
-            ignore_dotfiles = false
-            recursive_mode = true
-            "#,
-        );
-
-        let configs = Configs::search_configs(&nested).unwrap();
-
-        assert_eq!(configs.case, Case::Snake);
-        assert!(!configs.ignore_dotfiles);
-        assert!(configs.recursive_mode);
-    }
-
-    #[test]
-    fn preserves_defaults_for_omitted_optional_fields() {
-        let temp = TempDir::new().expect("Failed to create temp dir");
-        let defaults = Configs::get_defaults();
-
-        write_config(
-            temp.path(),
-            r#"
-            case = "pascal"
-            "#,
-        );
-
-        let configs = Configs::search_configs(temp.path()).unwrap();
-
-        assert_eq!(configs.case, Case::Pascal);
-        assert_eq!(configs.ignore_dotfiles, defaults.ignore_dotfiles);
-        assert_eq!(configs.recursive_mode, defaults.recursive_mode);
-    }
-
-    #[test]
-    fn supports_all_valid_case_options() {
-        let cases = [
-            ("kebab", Case::Kebab),
-            ("snake", Case::Snake),
-            ("camel", Case::Camel),
-            ("pascal", Case::Pascal),
-        ];
-
-        for (raw, expected) in cases {
-            let temp = TempDir::new().expect("Failed to create temp dir");
-            write_config(temp.path(), &format!(r#"case = "{raw}""#));
-
-            let configs = Configs::search_configs(temp.path()).unwrap();
-            assert_eq!(configs.case, expected);
-        }
-    }
-
-    #[test]
-    fn returns_err_on_invalid_case_option() {
-        let temp = TempDir::new().expect("Failed to create temp dir");
-        write_config(
-            temp.path(),
-            r#"
-            case = "screaming_snake"
-            "#,
-        );
-
-        let err = Configs::search_configs(temp.path()).unwrap_err();
-        assert!(
-            err.contains("not a valid case option"),
-            "unexpected error: {err}"
-        );
-    }
-
-    #[test]
-    fn returns_err_on_wrong_field_type() {
-        let temp = TempDir::new().expect("Failed to create temp dir");
-        write_config(
-            temp.path(),
-            r#"
-            ignore_dotfiles = "not_a_bool"
-            "#,
-        );
-
-        let err = Configs::search_configs(temp.path()).unwrap_err();
-        assert!(err.contains("failed to parse"), "unexpected error: {err}");
     }
 }

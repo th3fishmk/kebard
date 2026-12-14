@@ -1,8 +1,4 @@
 {
-    "cSpell.words": [
-        "dumm",
-        "july",
-        "kebard",
-        "kebs"
-    ]
+	"cSpell.words": ["dumm", "july", "kebard", "kebs"],
+	"js/ts.experimental.useTsgo": false
 }
